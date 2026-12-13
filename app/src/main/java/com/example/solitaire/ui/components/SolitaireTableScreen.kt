@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -95,7 +96,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.BuildConfig
 import com.example.R
+import com.example.solitaire.data.ReleaseCheckResult
 import com.example.solitaire.model.BoardSolvability
 import com.example.solitaire.model.Card
 import com.example.solitaire.model.DealSolvability
@@ -186,6 +189,9 @@ fun SolitaireTableScreen(
     onToggleDrawMode: () -> Unit,
     onOpenSolvabilityInfo: () -> Unit,
     onCloseSolvabilityInfo: () -> Unit,
+    onOpenUpdates: () -> Unit,
+    onCloseUpdates: () -> Unit,
+    onCheckUpdates: (String) -> Unit,
 ) {
     val foundationBounds = remember { mutableStateMapOf<Int, Rect>() }
     val tableauBounds = remember { mutableStateMapOf<Int, Rect>() }
@@ -487,6 +493,7 @@ fun SolitaireTableScreen(
                     onToggleWinnableOnly = onToggleWinnableOnly,
                     onToggleDrawMode = onToggleDrawMode,
                     onOpenSolvabilityInfo = onOpenSolvabilityInfo,
+                    onOpenUpdates = onOpenUpdates,
                 )
 
                 // Dead-end alert with direct Undo and Redeal Same Hand buttons
@@ -893,6 +900,15 @@ fun SolitaireTableScreen(
             onToggleWinnableOnly = onToggleWinnableOnly,
         )
     }
+
+    if (state.showUpdateDialog) {
+        GitHubUpdatesDialog(
+            configuredRepo = state.preferences.githubRepo,
+            releaseCheck = state.releaseCheck,
+            onCheckUpdates = onCheckUpdates,
+            onDismiss = onCloseUpdates,
+        )
+    }
 }
 
 @Composable
@@ -906,6 +922,7 @@ private fun TopUnifiedMenu(
     onToggleWinnableOnly: (Boolean) -> Unit,
     onToggleDrawMode: () -> Unit,
     onOpenSolvabilityInfo: () -> Unit,
+    onOpenUpdates: () -> Unit,
 ) {
     val dealStatus = state.dealSolvability
     val (statusText, statusColor, statusBg, statusIcon) = when (dealStatus) {
@@ -946,6 +963,7 @@ private fun TopUnifiedMenu(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 SaSignatureBrandChip()
+                UpdatesPill(releaseCheck = state.releaseCheck, onClick = onOpenUpdates)
                 SolvabilityPill(statusText, statusColor, statusBg, statusIcon, onOpenSolvabilityInfo)
                 MetricBadge("${state.board.score} pts · ${state.board.moves} mv · ${formatElapsed(state.elapsedSeconds)}")
                 TopMenuButton(
@@ -998,7 +1016,13 @@ private fun TopUnifiedMenu(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    SaSignatureBrandChip()
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SaSignatureBrandChip()
+                        UpdatesPill(releaseCheck = state.releaseCheck, onClick = onOpenUpdates)
+                    }
                     MetricBadge(
                         text = "${state.board.score} pts · ${state.board.moves} mv · ${formatElapsed(state.elapsedSeconds)}"
                     )
@@ -1092,6 +1116,53 @@ private fun SaSignatureBrandChip() {
             color = ChampagneGoldBright,
             maxLines = 1,
         )
+    }
+}
+
+@Composable
+private fun UpdatesPill(
+    releaseCheck: ReleaseCheckResult,
+    onClick: () -> Unit,
+) {
+    val hasUpdate = releaseCheck is ReleaseCheckResult.UpdateAvailable
+    val pillLabel = when (releaseCheck) {
+        is ReleaseCheckResult.UpdateAvailable -> "Update ${releaseCheck.latestVersion}"
+        ReleaseCheckResult.Checking -> "Checking…"
+        else -> "v${BuildConfig.VERSION_NAME}"
+    }
+    val tint = if (hasUpdate) EmeraldDeep else ChampagneGoldBright
+    val bg = if (hasUpdate) ChampagneGoldBright else EmeraldSurfaceElevated
+    val borderColor = if (hasUpdate) ChampagneGoldBright else EmeraldStroke
+
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = bg,
+        border = BorderStroke(1.dp, borderColor),
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .minimumInteractiveComponentSize()
+            .testTag("updates_button"),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.SystemUpdateAlt,
+                contentDescription = stringResource(R.string.action_updates),
+                tint = tint,
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = pillLabel,
+                style = MaterialTheme.typography.labelMedium,
+                color = tint,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+            )
+        }
     }
 }
 

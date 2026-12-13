@@ -21,6 +21,7 @@ data class UserPreferences(
     val winnableOnly: Boolean = false,
     val drawMode: DrawMode = DrawMode.DRAW_ONE,
     val stats: GameStats = GameStats(),
+    val githubRepo: String = "",
 )
 
 class SolitairePreferencesRepository(private val context: Context) {
@@ -33,6 +34,7 @@ class SolitairePreferencesRepository(private val context: Context) {
         val BEST_SCORE = intPreferencesKey("best_score")
         val BEST_TIME = intPreferencesKey("best_time")
         val ACTIVE_SESSION = stringPreferencesKey("active_game_session_v1")
+        val GITHUB_REPO = stringPreferencesKey("github_releases_repo")
     }
 
     val preferencesFlow: Flow<UserPreferences> = context.solitaireDataStore.data.map { prefs ->
@@ -51,6 +53,7 @@ class SolitairePreferencesRepository(private val context: Context) {
                 bestScore = prefs[Keys.BEST_SCORE] ?: 0,
                 bestTimeSeconds = if (bestTimeRaw >= 0) bestTimeRaw else null,
             ),
+            githubRepo = prefs[Keys.GITHUB_REPO] ?: "",
         )
     }
 
@@ -71,6 +74,10 @@ class SolitairePreferencesRepository(private val context: Context) {
 
     suspend fun setDrawMode(mode: DrawMode) {
         context.solitaireDataStore.edit { it[Keys.DRAW_MODE] = mode.name }
+    }
+
+    suspend fun setGitHubRepo(repoSlug: String) {
+        context.solitaireDataStore.edit { it[Keys.GITHUB_REPO] = repoSlug }
     }
 
     suspend fun recordGameResult(won: Boolean, score: Int, elapsedSeconds: Int) {

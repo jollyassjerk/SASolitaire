@@ -1,5 +1,7 @@
 package com.example.solitaire.ui.components
 
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -14,21 +16,30 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Dangerous
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SystemUpdateAlt
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -37,20 +48,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.example.BuildConfig
 import com.example.R
+import com.example.solitaire.data.GitHubReleaseChecker
+import com.example.solitaire.data.ReleaseCheckResult
 import com.example.solitaire.model.BoardSolvability
 import com.example.solitaire.model.DealSolvability
 import com.example.solitaire.model.GameStats
@@ -497,6 +514,309 @@ fun SolvabilityInfoDialog(
                     StatCell("WON", stats.gamesWon.toString())
                     StatCell("WIN %", winRate)
                     StatCell("BEST", stats.bestTimeSeconds?.let { formatElapsed(it) } ?: "—")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun GitHubUpdatesDialog(
+    configuredRepo: String,
+    releaseCheck: ReleaseCheckResult,
+    onCheckUpdates: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    BackHandler { onDismiss() }
+    val context = LocalContext.current
+    var repoInput by remember(configuredRepo) { mutableStateOf(configuredRepo) }
+
+    fun openBrowserUrl(url: String) {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
+    }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(22.dp),
+            color = EmeraldSurface,
+            border = BorderStroke(1.2.dp, ChampagneGold.copy(alpha = 0.65f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("github_updates_dialog"),
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(22.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.SystemUpdateAlt,
+                            contentDescription = null,
+                            tint = ChampagneGoldBright,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Column {
+                            Text(
+                                text = stringResource(R.string.updates_dialog_title),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = ChampagneGoldBright,
+                            )
+                            Text(
+                                text = "Installed: v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = AmanoIvoryTop.copy(alpha = 0.72f),
+                            )
+                        }
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Rounded.Close, contentDescription = "Close", tint = AmanoIvoryTop)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = EmeraldSurfaceElevated,
+                    border = BorderStroke(
+                        1.dp,
+                        when (releaseCheck) {
+                            is ReleaseCheckResult.UpdateAvailable -> ChampagneGoldBright
+                            is ReleaseCheckResult.UpToDate -> EmeraldWinnable.copy(alpha = 0.7f)
+                            is ReleaseCheckResult.Error -> RoseUnwinnable.copy(alpha = 0.7f)
+                            else -> EmeraldStroke
+                        },
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        when (releaseCheck) {
+                            ReleaseCheckResult.Unconfigured -> {
+                                Text(
+                                    text = "Connect GitHub Releases",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = AmanoIvoryTop,
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Push this project to GitHub, publish a Release (tag e.g. v1.1 with your signed APK), and enter owner/repo below.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = AmanoIvoryTop.copy(alpha = 0.8f),
+                                )
+                            }
+
+                            ReleaseCheckResult.Checking -> {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    CircularProgressIndicator(
+                                        color = ChampagneGoldBright,
+                                        strokeWidth = 2.2.dp,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                    Text(
+                                        text = "Checking GitHub Releases…",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = AmanoIvoryTop,
+                                    )
+                                }
+                            }
+
+                            is ReleaseCheckResult.UpToDate -> {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CheckCircle,
+                                        contentDescription = null,
+                                        tint = EmeraldWinnable,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                    Text(
+                                        text = "Up to date (${releaseCheck.latestVersion})",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = EmeraldWinnable,
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(8.dp))
+                                OutlinedButton(
+                                    onClick = { openBrowserUrl(releaseCheck.releasePageUrl) },
+                                    border = BorderStroke(1.dp, EmeraldStroke),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Rounded.OpenInNew,
+                                        contentDescription = null,
+                                        tint = AmanoIvoryTop,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("View Release Page", color = AmanoIvoryTop)
+                                }
+                            }
+
+                            is ReleaseCheckResult.UpdateAvailable -> {
+                                Text(
+                                    text = "Update Available: ${releaseCheck.latestVersion}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = ChampagneGoldBright,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                if (releaseCheck.releaseTitle.isNotBlank() &&
+                                    releaseCheck.releaseTitle != releaseCheck.latestVersion
+                                ) {
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = releaseCheck.releaseTitle,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = AmanoIvoryTop,
+                                    )
+                                }
+                                if (releaseCheck.releaseNotes.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text(
+                                        text = releaseCheck.releaseNotes,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = AmanoIvoryTop.copy(alpha = 0.85f),
+                                        maxLines = 6,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Button(
+                                    onClick = {
+                                        openBrowserUrl(releaseCheck.apkDownloadUrl ?: releaseCheck.releasePageUrl)
+                                    },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = ChampagneGold,
+                                        contentColor = EmeraldDeep,
+                                    ),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                        .testTag("download_github_release_button"),
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Rounded.OpenInNew,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = stringResource(R.string.action_open_release),
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                                if (releaseCheck.apkDownloadUrl != null) {
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    OutlinedButton(
+                                        onClick = { openBrowserUrl(releaseCheck.releasePageUrl) },
+                                        border = BorderStroke(1.dp, EmeraldStroke),
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Text("Open Release Notes", color = AmanoIvoryTop)
+                                    }
+                                }
+                            }
+
+                            is ReleaseCheckResult.Error -> {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.WarningAmber,
+                                        contentDescription = null,
+                                        tint = RoseUnwinnable,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                    Text(
+                                        text = releaseCheck.message,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = AmanoIvoryTop,
+                                    )
+                                }
+                                GitHubReleaseChecker.normalizeRepoSlug(repoInput)?.let { slug ->
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    OutlinedButton(
+                                        onClick = { openBrowserUrl(GitHubReleaseChecker.releasesPageUrl(slug)) },
+                                        border = BorderStroke(1.dp, EmeraldStroke),
+                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Text("Open Releases in Browser", color = AmanoIvoryTop)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                OutlinedTextField(
+                    value = repoInput,
+                    onValueChange = { repoInput = it },
+                    label = { Text(stringResource(R.string.updates_repo_label)) },
+                    placeholder = { Text(stringResource(R.string.updates_repo_hint)) },
+                    singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = AmanoIvoryTop,
+                        unfocusedTextColor = AmanoIvoryTop,
+                        focusedBorderColor = ChampagneGoldBright,
+                        unfocusedBorderColor = EmeraldStroke,
+                        focusedLabelColor = ChampagneGoldBright,
+                        unfocusedLabelColor = AmanoIvoryTop.copy(alpha = 0.72f),
+                        cursorColor = ChampagneGoldBright,
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("github_repo_input"),
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Button(
+                    onClick = { onCheckUpdates(repoInput) },
+                    enabled = releaseCheck !is ReleaseCheckResult.Checking,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = EmeraldSurfaceElevated,
+                        contentColor = ChampagneGoldBright,
+                    ),
+                    border = BorderStroke(1.dp, ChampagneGold.copy(alpha = 0.65f)),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("check_updates_button"),
+                ) {
+                    Icon(
+                        Icons.Rounded.Refresh,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.action_check_updates),
+                        fontWeight = FontWeight.SemiBold,
+                    )
                 }
             }
         }

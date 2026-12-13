@@ -15,4 +15,11 @@
     <string name="loss_body_unwinnable">Our solver verified this deal had no winning line from the start, so replay is disabled for this hand. Deal a fresh hand or enable Winnable Only.</string>
     <string name="win_title">Victory</string>
     <string name="win_subtitle">All four suits ascended in style.</string>
+    <string name="github_releases_repo" translatable="false"></string>
+    <string name="action_updates">Updates</string>
+    <string name="updates_dialog_title">App Updates</string>
+    <string name="updates_repo_label">GitHub Repository (owner/repo)</string>
+    <string name="updates_repo_hint">e.g. yourname/sa-solitaire</string>
+    <string name="action_check_updates">Check Releases</string>
+    <string name="action_open_release">Download from GitHub</string>
 </resources>

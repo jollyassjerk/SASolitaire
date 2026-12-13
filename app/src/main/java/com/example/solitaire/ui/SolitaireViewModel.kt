@@ -3,7 +3,11 @@ package com.example.solitaire.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.BuildConfig
+import com.example.R
+import com.example.solitaire.data.GitHubReleaseChecker
 import com.example.solitaire.data.PersistedGameSession
+import com.example.solitaire.data.ReleaseCheckResult
 import com.example.solitaire.data.SolitairePreferencesRepository
 import com.example.solitaire.data.UserPreferences
 import com.example.solitaire.engine.KlondikeEngine
@@ -52,6 +56,8 @@ data class SolitaireUiState(
     val outcome: GameOutcome? = null,
     val preferences: UserPreferences = UserPreferences(),
     val showSolvabilityDialog: Boolean = false,
+    val releaseCheck: ReleaseCheckResult = ReleaseCheckResult.Unconfigured,
+    val showUpdateDialog: Boolean = false,
 )
 
 class SolitaireViewModel(application: Application) : AndroidViewModel(application) {
@@ -66,14 +72,32 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
     private var boardSolverJob: Job? = null
     private var autoCompleteJob: Job? = null
     private var timerJob: Job? = null
+    private var updateCheckJob: Job? = null
     private var outcomeRecordedForCurrentDeal = false
+
+    private val defaultBundledRepo: String by lazy {
+        application.getString(R.string.github_releases_repo).trim()
+    }
 
     init {
         viewModelScope.launch {
             val initialPrefs = prefsRepo.preferencesFlow.first()
             val savedSession = prefsRepo.activeSessionFlow.first()
 
-            _uiState.update { it.copy(preferences = initialPrefs) }
+            val effectiveRepo = initialPrefs.githubRepo.ifBlank { defaultBundledRepo }
+            _uiState.update {
+                it.copy(
+                    preferences = if (initialPrefs.githubRepo.isBlank() && effectiveRepo.isNotBlank()) {
+                        initialPrefs.copy(githubRepo = effectiveRepo)
+                    } else {
+                        initialPrefs
+                    }
+                )
+            }
+
+            if (effectiveRepo.isNotBlank()) {
+                checkForUpdates(effectiveRepo)
+            }
 
             if (savedSession != null) {
                 restoreSession(savedSession)
@@ -83,7 +107,16 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
             }
 
             prefsRepo.preferencesFlow.collect { updated ->
-                _uiState.update { it.copy(preferences = updated) }
+                val resolvedRepo = updated.githubRepo.ifBlank { defaultBundledRepo }
+                _uiState.update {
+                    it.copy(
+                        preferences = if (updated.githubRepo.isBlank() && resolvedRepo.isNotBlank()) {
+                            updated.copy(githubRepo = resolvedRepo)
+                        } else {
+                            updated
+                        }
+                    )
+                }
             }
         }
     }
@@ -558,5 +591,53 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun setSolvabilityDialogVisible(visible: Boolean) {
         _uiState.update { it.copy(showSolvabilityDialog = visible) }
+    }
+
+    fun setUpdateDialogVisible(visible: Boolean) {
+        _uiState.update { it.copy(showUpdateDialog = visible) }
+    }
+
+    fun checkForUpdates(repoInputOverride: String? = null) {
+        val rawInput = (repoInputOverride ?: _uiState.value.preferences.githubRepo).trim()
+        updateCheckJob?.cancel()
+
+        if (rawInput.isEmpty()) {
+            viewModelScope.launch { prefsRepo.setGitHubRepo("") }
+            _uiState.update {
+                it.copy(
+                    preferences = it.preferences.copy(githubRepo = ""),
+                    releaseCheck = ReleaseCheckResult.Unconfigured,
+                )
+            }
+            return
+        }
+
+        val normalized = GitHubReleaseChecker.normalizeRepoSlug(rawInput)
+        if (normalized == null) {
+            _uiState.update {
+                it.copy(
+                    releaseCheck = ReleaseCheckResult.Error(
+                        "Enter a valid repository like owner/repo or a GitHub URL."
+                    )
+                )
+            }
+            return
+        }
+
+        _uiState.update {
+            it.copy(
+                preferences = it.preferences.copy(githubRepo = normalized),
+                releaseCheck = ReleaseCheckResult.Checking,
+            )
+        }
+        updateCheckJob = viewModelScope.launch {
+            prefsRepo.setGitHubRepo(normalized)
+            val result = GitHubReleaseChecker.fetchLatestRelease(
+                repoInput = normalized,
+                currentVersionName = BuildConfig.VERSION_NAME,
+                currentVersionCode = BuildConfig.VERSION_CODE,
+            )
+            _uiState.update { it.copy(releaseCheck = result) }
+        }
     }
 }
