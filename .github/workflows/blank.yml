@@ -18,13 +18,25 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
-      - uses: android-actions/setup-android@v3
+          java-version: "21"
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools platforms;android-36.1 build-tools;36.0.0"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Decode signing keystore
+      - name: Prepare debug signing keystore
         run: |
           if [ -f debug.keystore.base64 ] && [ ! -f debug.keystore ]; then
             base64 -d debug.keystore.base64 > debug.keystore
+          elif [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
           fi
       - name: Build APK
         run: |
@@ -35,8 +47,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG_NAME="v1.0.${GITHUB_RUN_NUMBER}"
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$APK_PATH" ]; then
+            echo "APK not found at $APK_PATH"
+            exit 1
+          fi
           OUT_APK="SA-Solitaire-${TAG_NAME}.apk"
-          cp "app/build/outputs/apk/debug/app-debug.apk" "$OUT_APK"
+          cp "$APK_PATH" "$OUT_APK"
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
             gh release upload "$TAG_NAME" "$OUT_APK" --clobber
           else
