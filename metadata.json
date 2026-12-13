@@ -1,0 +1,6 @@
+{
+  "name": "SA Solitaire",
+  "description": "Ad-free luxury Klondike Solitaire branded with the SA signature, real-time deal solvability analysis, persistent hands, and celebratory finish animations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

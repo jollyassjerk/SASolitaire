@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">SA Solitaire</string>
+    <string name="status_analyzing">Checking…</string>
+    <string name="status_winnable">Winnable</string>
+    <string name="status_unwinnable">Unwinnable</string>
+    <string name="toggle_winnable_only">Winnable Only</string>
+    <string name="action_new_deal">New Deal</string>
+    <string name="action_replay_deal">Replay Deal</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_hint">Hint</string>
+    <string name="action_auto_complete">Finish</string>
+    <string name="loss_title_winnable">Hand Lost — Winnable Deal</string>
+    <string name="loss_body_winnable">This hand started as a winnable deal. You can replay this exact deal from the start, undo your last move, or draw a new hand.</string>
+    <string name="loss_title_unwinnable">Deal Unwinnable</string>
+    <string name="loss_body_unwinnable">Our solver verified this deal had no winning line from the start, so replay is disabled for this hand. Deal a fresh hand or enable Winnable Only.</string>
+    <string name="win_title">Victory</string>
+    <string name="win_subtitle">All four suits ascended in style.</string>
+</resources>
