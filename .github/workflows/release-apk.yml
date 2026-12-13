@@ -1,19 +1,17 @@
-name: Build and Attach APK to Release
+name: Build and Release APK
 
 on:
-  release:
-    types: [published]
+  push:
+    branches:
+      - main
+      - master
   workflow_dispatch:
-    inputs:
-      tag:
-        description: "Existing GitHub Release tag to attach the APK to (e.g. v1.0)"
-        required: true
 
 permissions:
   contents: write
 
 jobs:
-  build-apk:
+  build-and-release:
     runs-on: ubuntu-latest
 
     steps:
@@ -43,11 +41,11 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleDebug --no-daemon
 
-      - name: Attach APK to GitHub Release
+      - name: Create GitHub Release and attach APK
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.release.tag_name }}
         run: |
+          TAG_NAME="v1.0.${GITHUB_RUN_NUMBER}"
           APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
           if [ ! -f "$APK_PATH" ]; then
             echo "APK not found at $APK_PATH"
@@ -55,4 +53,12 @@ jobs:
           fi
           OUT_APK="SA-Solitaire-${TAG_NAME}.apk"
           cp "$APK_PATH" "$OUT_APK"
-          gh release upload "$TAG_NAME" "$OUT_APK" --clobber
+
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" "$OUT_APK" --clobber
+          else
+            gh release create "$TAG_NAME" "$OUT_APK" \
+              --target "${{ github.sha }}" \
+              --title "SA Solitaire ${TAG_NAME}" \
+              --notes "Automated build from ${GITHUB_SHA::7} (versionCode: $((1 + GITHUB_RUN_NUMBER)))"
+          fi
