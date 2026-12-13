@@ -96,7 +96,7 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
             }
 
             if (effectiveRepo.isNotBlank()) {
-                checkForUpdates(effectiveRepo)
+                checkForUpdates(effectiveRepo, isStartupAutoCheck = true)
             }
 
             if (savedSession != null) {
@@ -597,7 +597,10 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
         _uiState.update { it.copy(showUpdateDialog = visible) }
     }
 
-    fun checkForUpdates(repoInputOverride: String? = null) {
+    fun checkForUpdates(
+        repoInputOverride: String? = null,
+        isStartupAutoCheck: Boolean = false,
+    ) {
         val rawInput = (repoInputOverride ?: _uiState.value.preferences.githubRepo).trim()
         updateCheckJob?.cancel()
 
@@ -637,7 +640,15 @@ class SolitaireViewModel(application: Application) : AndroidViewModel(applicatio
                 currentVersionName = BuildConfig.VERSION_NAME,
                 currentVersionCode = BuildConfig.VERSION_CODE,
             )
-            _uiState.update { it.copy(releaseCheck = result) }
+            _uiState.update { current ->
+                val shouldOpenPrompt = isStartupAutoCheck &&
+                    result is ReleaseCheckResult.UpdateAvailable &&
+                    current.outcome == null
+                current.copy(
+                    releaseCheck = result,
+                    showUpdateDialog = current.showUpdateDialog || shouldOpenPrompt,
+                )
+            }
         }
     }
 }

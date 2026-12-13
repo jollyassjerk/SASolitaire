@@ -719,7 +719,11 @@ fun GitHubUpdatesDialog(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = stringResource(R.string.action_open_release),
+                                        text = if (releaseCheck.apkDownloadUrl != null) {
+                                            "Download APK (${releaseCheck.latestVersion})"
+                                        } else {
+                                            "View Release on GitHub"
+                                        },
                                         fontWeight = FontWeight.Bold,
                                     )
                                 }
