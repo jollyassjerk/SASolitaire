@@ -1,0 +1,4 @@
+Initial public release (v1.0.0) of SA Solitaire.
+- Ad-free, tracker-free, zero-permission Klondike Solitaire
+- Real-time deal and board solvability engine with Winnable Only toggle
+- Draw 1 & Draw 3 modes, hints, undo, and auto-finish

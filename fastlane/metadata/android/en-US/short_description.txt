@@ -1,0 +1,1 @@
+Ad-free, offline Klondike Solitaire with a real-time solvability engine.

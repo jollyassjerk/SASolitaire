@@ -41,11 +41,11 @@ import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Dangerous
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.SystemUpdateAlt
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -58,6 +58,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -96,9 +97,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.BuildConfig
 import com.example.R
-import com.example.solitaire.data.ReleaseCheckResult
 import com.example.solitaire.model.BoardSolvability
 import com.example.solitaire.model.Card
 import com.example.solitaire.model.DealSolvability
@@ -189,13 +188,15 @@ fun SolitaireTableScreen(
     onToggleDrawMode: () -> Unit,
     onOpenSolvabilityInfo: () -> Unit,
     onCloseSolvabilityInfo: () -> Unit,
-    onOpenUpdates: () -> Unit,
-    onCloseUpdates: () -> Unit,
-    onCheckUpdates: (String) -> Unit,
+    onOpenAbout: () -> Unit,
+    onCloseAbout: () -> Unit,
 ) {
     val foundationBounds = remember { mutableStateMapOf<Int, Rect>() }
     val tableauBounds = remember { mutableStateMapOf<Int, Rect>() }
     var activeDrag by remember { mutableStateOf<DragSession?>(null) }
+    LaunchedEffect(state.dealGeneration) {
+        activeDrag = null
+    }
     var rootOffset by remember { mutableStateOf(Offset.Zero) }
     val density = LocalDensity.current
 
@@ -213,6 +214,7 @@ fun SolitaireTableScreen(
     val nextFlightOrder = remember { mutableLongStateOf(0L) }
     var currentCardWidth by remember { mutableStateOf(48.dp) }
     var currentCardHeight by remember { mutableStateOf(67.dp) }
+    var currentWasteFanFraction by remember { mutableFloatStateOf(0.42f) }
 
     // Victory celebration delay so the bouncing card waterfall shines before showing stats
     var showWinDialog by remember(state.dealGeneration) { mutableStateOf(false) }
@@ -311,7 +313,7 @@ fun SolitaireTableScreen(
                 }
 
                 val newFlights = ArrayList<FlightAnimationState>(movedIds.size)
-                val fanOffsetPx = with(density) { (currentCardWidth * 0.14f).toPx() }
+                val fanOffsetPx = with(density) { (currentCardWidth * currentWasteFanFraction).toPx() }
                 val stockStart = stockOriginInRoot.value
                 val wasteOrigin = wasteOriginInRoot.value
 
@@ -479,7 +481,7 @@ fun SolitaireTableScreen(
                 .displayCutoutPadding()
         ) {
             val isLandscape = maxWidth > maxHeight
-            val horizontalSpacing = if (isLandscape) 6.dp else 5.dp
+            val horizontalSpacing = if (isLandscape) 6.dp else 3.dp
 
             Column(modifier = Modifier.fillMaxSize()) {
                 // Unified Top Menu Bar (no End button, all controls visible at top)
@@ -493,7 +495,7 @@ fun SolitaireTableScreen(
                     onToggleWinnableOnly = onToggleWinnableOnly,
                     onToggleDrawMode = onToggleDrawMode,
                     onOpenSolvabilityInfo = onOpenSolvabilityInfo,
-                    onOpenUpdates = onOpenUpdates,
+                    onOpenAbout = onOpenAbout,
                 )
 
                 // Dead-end alert with direct Undo and Redeal Same Hand buttons
@@ -591,7 +593,7 @@ fun SolitaireTableScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .padding(horizontal = if (isLandscape) 8.dp else 4.dp, vertical = 4.dp)
                 ) {
                     val tableMaxW = this@BoxWithConstraints.maxWidth
                     val tableMaxH = this@BoxWithConstraints.maxHeight
@@ -603,7 +605,7 @@ fun SolitaireTableScreen(
                             val currentDropPos = drag.originInRoot + drag.dragOffset
                             val cardWpx = with(density) { drag.cardWidth.toPx() }
                             val cardHpx = with(density) { drag.cardHeight.toPx() }
-                            val stepPx = with(density) { (drag.cardHeight * 0.30f).toPx() }
+                            val stepPx = with(density) { (drag.cardHeight * 0.38f).toPx() }
                             val dropRect = Rect(
                                 offset = currentDropPos,
                                 size = androidx.compose.ui.geometry.Size(cardWpx, cardHpx),
@@ -627,10 +629,12 @@ fun SolitaireTableScreen(
                     }
 
                     if (!isLandscape) {
-                        val cardWidth = ((tableMaxW - horizontalSpacing * 6) / 7f).coerceAtMost(88.dp)
+                        val wasteFanFraction = 0.42f
+                        val cardWidth = ((tableMaxW - horizontalSpacing * 6) / 7f).coerceAtMost(92.dp)
                         val cardHeight = cardWidth / 0.714f
                         currentCardWidth = cardWidth
                         currentCardHeight = cardHeight
+                        currentWasteFanFraction = wasteFanFraction
 
                         Column(modifier = Modifier.fillMaxSize()) {
                             TopPilesRow(
@@ -639,6 +643,7 @@ fun SolitaireTableScreen(
                                 cardWidth = cardWidth,
                                 cardHeight = cardHeight,
                                 horizontalSpacing = horizontalSpacing,
+                                wasteFanFraction = wasteFanFraction,
                                 activeDrag = activeDrag,
                                 flyingIds = effectiveFlyingIds,
                                 underlayWasteCards = underlayWasteCards.value,
@@ -655,7 +660,7 @@ fun SolitaireTableScreen(
                                 onEndDrag = onEndDragHandler,
                             )
 
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(8.dp))
 
                             Box(
                                 modifier = Modifier
@@ -687,12 +692,15 @@ fun SolitaireTableScreen(
                         }
                     } else {
                         val dockSpacing = 6.dp
+                        val wasteFanFraction = 0.38f
+                        val dockExtraUnits = if (state.board.drawMode == DrawMode.DRAW_THREE) wasteFanFraction * 2f else 0f
                         val maxCardFromHeight = ((tableMaxH - dockSpacing * 2 - 8.dp) / 3f) * 0.714f
-                        val maxCardFromWidth = (tableMaxW - horizontalSpacing * 8 - 16.dp) / 9f
-                        val cardWidth = minOf(maxCardFromHeight, maxCardFromWidth).coerceIn(42.dp, 86.dp)
+                        val maxCardFromWidth = (tableMaxW - horizontalSpacing * 6 - dockSpacing - 20.dp) / (9f + dockExtraUnits)
+                        val cardWidth = minOf(maxCardFromHeight, maxCardFromWidth).coerceIn(42.dp, 88.dp)
                         val cardHeight = cardWidth / 0.714f
                         currentCardWidth = cardWidth
                         currentCardHeight = cardHeight
+                        currentWasteFanFraction = wasteFanFraction
 
                         Row(
                             modifier = Modifier
@@ -706,6 +714,7 @@ fun SolitaireTableScreen(
                                 cardWidth = cardWidth,
                                 cardHeight = cardHeight,
                                 spacing = dockSpacing,
+                                wasteFanFraction = wasteFanFraction,
                                 activeDrag = activeDrag,
                                 flyingIds = effectiveFlyingIds,
                                 underlayWasteCards = underlayWasteCards.value,
@@ -797,7 +806,7 @@ fun SolitaireTableScreen(
         // Dragging overlay card stack
         activeDrag?.let { drag ->
             val relOffset = drag.originInRoot - rootOffset + drag.dragOffset
-            val stepPx = with(density) { (drag.cardHeight * 0.30f).toPx() }
+            val stepPx = with(density) { (drag.cardHeight * 0.38f).toPx() }
             Box(
                 modifier = Modifier.offset {
                     IntOffset(relOffset.x.roundToInt(), relOffset.y.roundToInt())
@@ -901,12 +910,9 @@ fun SolitaireTableScreen(
         )
     }
 
-    if (state.showUpdateDialog) {
-        GitHubUpdatesDialog(
-            configuredRepo = state.preferences.githubRepo,
-            releaseCheck = state.releaseCheck,
-            onCheckUpdates = onCheckUpdates,
-            onDismiss = onCloseUpdates,
+    if (state.showAboutDialog) {
+        AboutDialog(
+            onDismiss = onCloseAbout,
         )
     }
 }
@@ -922,7 +928,7 @@ private fun TopUnifiedMenu(
     onToggleWinnableOnly: (Boolean) -> Unit,
     onToggleDrawMode: () -> Unit,
     onOpenSolvabilityInfo: () -> Unit,
-    onOpenUpdates: () -> Unit,
+    onOpenAbout: () -> Unit,
 ) {
     val dealStatus = state.dealSolvability
     val (statusText, statusColor, statusBg, statusIcon) = when (dealStatus) {
@@ -962,8 +968,7 @@ private fun TopUnifiedMenu(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                SaSignatureBrandChip()
-                UpdatesPill(releaseCheck = state.releaseCheck, onClick = onOpenUpdates)
+                SaSignatureBrandChip(onClick = onOpenAbout)
                 SolvabilityPill(statusText, statusColor, statusBg, statusIcon, onOpenSolvabilityInfo)
                 MetricBadge("${state.board.score} pts · ${state.board.moves} mv · ${formatElapsed(state.elapsedSeconds)}")
                 TopMenuButton(
@@ -1016,13 +1021,7 @@ private fun TopUnifiedMenu(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        SaSignatureBrandChip()
-                        UpdatesPill(releaseCheck = state.releaseCheck, onClick = onOpenUpdates)
-                    }
+                    SaSignatureBrandChip(onClick = onOpenAbout)
                     MetricBadge(
                         text = "${state.board.score} pts · ${state.board.moves} mv · ${formatElapsed(state.elapsedSeconds)}"
                     )
@@ -1082,12 +1081,11 @@ private fun TopUnifiedMenu(
                     DrawModePill(
                         drawMode = state.preferences.drawMode,
                         onToggle = onToggleDrawMode,
-                        modifier = Modifier.weight(0.95f),
                     )
                     WinnableOnlyPill(
                         enabled = state.preferences.winnableOnly,
                         onToggle = onToggleWinnableOnly,
-                        modifier = Modifier.weight(1.45f),
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
@@ -1096,71 +1094,43 @@ private fun TopUnifiedMenu(
 }
 
 @Composable
-private fun SaSignatureBrandChip() {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-        modifier = Modifier.testTag("sa_brand_header"),
-    ) {
-        Image(
-            painter = painterResource(id = R.drawable.img_sa_signature_gold),
-            contentDescription = "SA signature",
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.size(26.dp),
-        )
-        Text(
-            text = "Solitaire",
-            fontFamily = PlayfairDisplayFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 16.sp,
-            color = ChampagneGoldBright,
-            maxLines = 1,
-        )
-    }
-}
-
-@Composable
-private fun UpdatesPill(
-    releaseCheck: ReleaseCheckResult,
-    onClick: () -> Unit,
-) {
-    val hasUpdate = releaseCheck is ReleaseCheckResult.UpdateAvailable
-    val pillLabel = when (releaseCheck) {
-        is ReleaseCheckResult.UpdateAvailable -> "Update ${releaseCheck.latestVersion}"
-        ReleaseCheckResult.Checking -> "Checking…"
-        else -> "v${BuildConfig.VERSION_NAME}"
-    }
-    val tint = if (hasUpdate) EmeraldDeep else ChampagneGoldBright
-    val bg = if (hasUpdate) ChampagneGoldBright else EmeraldSurfaceElevated
-    val borderColor = if (hasUpdate) ChampagneGoldBright else EmeraldStroke
-
+private fun SaSignatureBrandChip(onClick: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(50),
-        color = bg,
-        border = BorderStroke(1.dp, borderColor),
+        color = EmeraldSurfaceElevated.copy(alpha = 0.72f),
+        border = BorderStroke(1.dp, ChampagneGold.copy(alpha = 0.42f)),
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .clickable(onClick = onClick)
             .minimumInteractiveComponentSize()
-            .testTag("updates_button"),
+            .testTag("about_button"),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            modifier = Modifier
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+                .testTag("sa_brand_header"),
         ) {
-            Icon(
-                imageVector = Icons.Rounded.SystemUpdateAlt,
-                contentDescription = stringResource(R.string.action_updates),
-                tint = tint,
-                modifier = Modifier.size(14.dp),
+            Image(
+                painter = painterResource(id = R.drawable.img_sa_signature_gold),
+                contentDescription = "SA signature",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(22.dp),
             )
             Text(
-                text = pillLabel,
-                style = MaterialTheme.typography.labelMedium,
-                color = tint,
+                text = "Solitaire",
+                fontFamily = PlayfairDisplayFamily,
                 fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                color = ChampagneGoldBright,
                 maxLines = 1,
+            )
+            Icon(
+                imageVector = Icons.Rounded.Info,
+                contentDescription = stringResource(R.string.action_about),
+                tint = ChampagneGold.copy(alpha = 0.85f),
+                modifier = Modifier.size(14.dp),
             )
         }
     }
@@ -1185,14 +1155,14 @@ private fun SolvabilityPill(
             .testTag("solvability_badge"),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            Icon(icon, contentDescription = text, tint = color, modifier = Modifier.size(16.dp))
+            Icon(icon, contentDescription = text, tint = color, modifier = Modifier.size(15.dp))
             Text(
                 text = text,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium,
                 color = color,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -1275,13 +1245,13 @@ private fun DrawModePill(
             .testTag("draw_mode_toggle"),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp),
+            modifier = Modifier.padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
             Text(
                 text = drawMode.label,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium,
                 color = ChampagneGoldBright,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -1308,7 +1278,7 @@ private fun WinnableOnlyPill(
             .testTag("winnable_only_toggle"),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp),
+            modifier = Modifier.padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
@@ -1316,12 +1286,12 @@ private fun WinnableOnlyPill(
                 imageVector = Icons.Rounded.Lock,
                 contentDescription = null,
                 tint = if (enabled) EmeraldWinnable else AmanoIvoryTop.copy(alpha = 0.68f),
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(15.dp),
             )
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = if (enabled) "Winnable Only: ON" else "Winnable Only: OFF",
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelMedium,
                 color = if (enabled) EmeraldWinnable else AmanoIvoryTop.copy(alpha = 0.88f),
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -1340,6 +1310,7 @@ private fun TopPilesRow(
     cardWidth: Dp,
     cardHeight: Dp,
     horizontalSpacing: Dp,
+    wasteFanFraction: Float,
     activeDrag: DragSession?,
     flyingIds: Set<Int>,
     underlayWasteCards: List<Card>,
@@ -1353,6 +1324,11 @@ private fun TopPilesRow(
     onUpdateDrag: (Offset) -> Unit,
     onEndDrag: () -> Unit,
 ) {
+    val wasteExtraWidth = if (board.drawMode == DrawMode.DRAW_THREE) {
+        cardWidth * (wasteFanFraction * 2f)
+    } else {
+        0.dp
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(horizontalSpacing, Alignment.CenterHorizontally),
@@ -1360,10 +1336,10 @@ private fun TopPilesRow(
     ) {
         StockSlot(board, hintMove, cardWidth, cardHeight, onStockPositioned, onStockTap)
         WasteSlot(
-            board, hintMove, cardWidth, cardHeight, activeDrag, flyingIds, underlayWasteCards,
+            board, hintMove, cardWidth, cardHeight, wasteFanFraction, activeDrag, flyingIds, underlayWasteCards,
             onWastePositioned, onCardPositioned, onCardTap, onStartDrag, onUpdateDrag, onEndDrag,
         )
-        Spacer(modifier = Modifier.width(cardWidth))
+        Spacer(modifier = Modifier.width((cardWidth - wasteExtraWidth).coerceAtLeast(0.dp)))
         for (fIdx in 0 until 4) {
             FoundationSlot(
                 fIdx = fIdx,
@@ -1391,6 +1367,7 @@ private fun LandscapeLeftDock(
     cardWidth: Dp,
     cardHeight: Dp,
     spacing: Dp,
+    wasteFanFraction: Float,
     activeDrag: DragSession?,
     flyingIds: Set<Int>,
     underlayWasteCards: List<Card>,
@@ -1410,7 +1387,7 @@ private fun LandscapeLeftDock(
         Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
             StockSlot(board, hintMove, cardWidth, cardHeight, onStockPositioned, onStockTap)
             WasteSlot(
-                board, hintMove, cardWidth, cardHeight, activeDrag, flyingIds, underlayWasteCards,
+                board, hintMove, cardWidth, cardHeight, wasteFanFraction, activeDrag, flyingIds, underlayWasteCards,
                 onWastePositioned, onCardPositioned, onCardTap, onStartDrag, onUpdateDrag, onEndDrag,
             )
         }
@@ -1493,14 +1470,14 @@ private fun StockSlot(
                     .align(Alignment.BottomEnd)
                     .padding(4.dp)
                     .clip(CircleShape)
-                    .background(EmeraldDeep.copy(alpha = 0.88f))
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                    .background(EmeraldDeep.copy(alpha = 0.9f))
+                    .padding(horizontal = 7.dp, vertical = 2.dp),
             ) {
                 Text(
                     text = board.stock.size.toString(),
                     fontFamily = JetBrainsMonoFamily,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
+                    fontSize = 13.sp,
                     color = ChampagneGoldBright,
                 )
             }
@@ -1514,6 +1491,7 @@ private fun WasteSlot(
     hintMove: SolitaireMove?,
     cardWidth: Dp,
     cardHeight: Dp,
+    fanFraction: Float,
     activeDrag: DragSession?,
     flyingIds: Set<Int>,
     underlayWasteCards: List<Card>,
@@ -1525,28 +1503,47 @@ private fun WasteSlot(
     onEndDrag: () -> Unit,
 ) {
     val isHintWaste = hintMove is SolitaireMove.WasteToFoundation || hintMove is SolitaireMove.WasteToTableau
+    val fanOffset = cardWidth * fanFraction
+    val slotReservedWidth = if (board.drawMode == DrawMode.DRAW_THREE) {
+        cardWidth + fanOffset * 2
+    } else {
+        cardWidth
+    }
+
     Box(
         modifier = Modifier
-            .width(cardWidth)
+            .width(slotReservedWidth)
             .height(cardHeight)
             .onGloballyPositioned { onWastePositioned(it.positionInRoot()) }
             .testTag("waste_pile"),
     ) {
         if (board.waste.isEmpty()) {
-            EmptySlotView(cardWidth = cardWidth, modifier = Modifier.fillMaxSize())
+            EmptySlotView(
+                cardWidth = cardWidth,
+                modifier = Modifier
+                    .width(cardWidth)
+                    .height(cardHeight)
+                    .align(Alignment.TopStart),
+            )
         } else {
-            val visibleCount = if (board.drawMode.count == 3) minOf(3, board.waste.size) else 1
+            val visibleCount = if (board.drawMode == DrawMode.DRAW_THREE) minOf(3, board.waste.size) else 1
             val startIdx = board.waste.size - visibleCount
-            val fanOffset = cardWidth * 0.14f
             val anyVisibleFlying = (startIdx until board.waste.size).any { board.waste[it].id in flyingIds }
+            val topWasteCard = board.waste.lastOrNull()
+            val isTopAway = topWasteCard != null && (
+                (activeDrag?.fromLocation == PileLocation.Waste && activeDrag.cardIndex == board.waste.lastIndex) ||
+                    topWasteCard.id in flyingIds
+                )
 
             // Keep the previous visible waste pile rendered quietly underneath while new drawn cards fly in
             if (anyVisibleFlying && underlayWasteCards.isNotEmpty()) {
                 underlayWasteCards.forEachIndexed { uIdx, uCard ->
                     if (uCard.id !in flyingIds) {
+                        val isCoveredUnderlay = board.drawMode == DrawMode.DRAW_THREE && uIdx < underlayWasteCards.lastIndex
                         PlayingCardView(
                             card = uCard,
                             cardWidth = cardWidth,
+                            sideFanExposedFraction = if (isCoveredUnderlay) fanFraction else null,
                             overrideRotationY = 0f,
                             modifier = Modifier
                                 .offset(x = fanOffset * uIdx)
@@ -1566,6 +1563,9 @@ private fun WasteSlot(
                         activeDrag.cardIndex == i
                     val isFlying = card.id in flyingIds
                     val offsetX = fanOffset * (i - startIdx)
+                    val isCoveredInFan = board.drawMode == DrawMode.DRAW_THREE &&
+                        !isTop &&
+                        !(i == board.waste.lastIndex - 1 && isTopAway)
 
                     var cardOriginInRoot by remember { mutableStateOf(Offset.Zero) }
                     val cardModifier = Modifier
@@ -1579,14 +1579,14 @@ private fun WasteSlot(
                             onCardPositioned(card.id, pos)
                         }
                         .then(
-                            if (isTop && !isBeingDragged) {
+                            if (isTop) {
                                 Modifier
-                                    .pointerInput(board.waste.size) {
+                                    .pointerInput(card.id, i, board.waste.size) {
                                         detectTapGestures(
                                             onTap = { onCardTap(PileLocation.Waste, i) },
                                         )
                                     }
-                                    .pointerInput(board.waste.size) {
+                                    .pointerInput(card.id, i, board.waste.size) {
                                         detectDragGestures(
                                             onDragStart = {
                                                 onStartDrag(
@@ -1616,6 +1616,7 @@ private fun WasteSlot(
                         card = card,
                         cardWidth = cardWidth,
                         isHinted = isTop && isHintWaste,
+                        sideFanExposedFraction = if (isCoveredInFan) fanFraction else null,
                         overrideRotationY = 0f,
                         modifier = cardModifier,
                     )
@@ -1684,51 +1685,49 @@ private fun FoundationSlot(
                 )
             }
 
-            if (!isBeingDragged) {
-                var originInRoot by remember { mutableStateOf(Offset.Zero) }
-                PlayingCardView(
-                    card = topCard,
-                    cardWidth = cardWidth,
-                    isHinted = isHintTarget,
-                    overrideRotationY = 0f,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .alpha(if (isTopFlying) 0f else 1f)
-                        .onGloballyPositioned {
-                            val pos = it.positionInRoot()
-                            originInRoot = pos
-                            onCardPositioned(topCard.id, pos)
-                        }
-                        .pointerInput(pile.size) {
-                            detectTapGestures(
-                                onTap = { onCardTap(PileLocation.Foundation(fIdx), topIdx) },
-                            )
-                        }
-                        .pointerInput(pile.size) {
-                            detectDragGestures(
-                                onDragStart = {
-                                    onStartDrag(
-                                        DragSession(
-                                            fromLocation = PileLocation.Foundation(fIdx),
-                                            cardIndex = topIdx,
-                                            cards = listOf(topCard),
-                                            originInRoot = originInRoot,
-                                            dragOffset = Offset.Zero,
-                                            cardWidth = cardWidth,
-                                            cardHeight = cardHeight,
-                                        )
+            var originInRoot by remember(topCard.id) { mutableStateOf(Offset.Zero) }
+            PlayingCardView(
+                card = topCard,
+                cardWidth = cardWidth,
+                isHinted = isHintTarget,
+                overrideRotationY = 0f,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .alpha(if (isBeingDragged || isTopFlying) 0f else 1f)
+                    .onGloballyPositioned {
+                        val pos = it.positionInRoot()
+                        originInRoot = pos
+                        onCardPositioned(topCard.id, pos)
+                    }
+                    .pointerInput(topCard.id, pile.size) {
+                        detectTapGestures(
+                            onTap = { onCardTap(PileLocation.Foundation(fIdx), topIdx) },
+                        )
+                    }
+                    .pointerInput(topCard.id, pile.size) {
+                        detectDragGestures(
+                            onDragStart = {
+                                onStartDrag(
+                                    DragSession(
+                                        fromLocation = PileLocation.Foundation(fIdx),
+                                        cardIndex = topIdx,
+                                        cards = listOf(topCard),
+                                        originInRoot = originInRoot,
+                                        dragOffset = Offset.Zero,
+                                        cardWidth = cardWidth,
+                                        cardHeight = cardHeight,
                                     )
-                                },
-                                onDrag = { change, dragAmount ->
-                                    change.consume()
-                                    onUpdateDrag(dragAmount)
-                                },
-                                onDragEnd = onEndDrag,
-                                onDragCancel = onEndDrag,
-                            )
-                        },
-                )
-            }
+                                )
+                            },
+                            onDrag = { change, dragAmount ->
+                                change.consume()
+                                onUpdateDrag(dragAmount)
+                            },
+                            onDragEnd = onEndDrag,
+                            onDragCancel = onEndDrag,
+                        )
+                    },
+            )
         }
     }
 }
@@ -1750,8 +1749,8 @@ private fun TableauColumnsRow(
     onUpdateDrag: (Offset) -> Unit,
     onEndDrag: () -> Unit,
 ) {
-    val downStep = (cardHeight * 0.16f).coerceAtLeast(11.dp)
-    val upStep = (cardHeight * 0.34f).coerceAtLeast(24.dp)
+    val downStep = (cardHeight * 0.14f).coerceAtLeast(9.dp)
+    val upStep = (cardHeight * 0.41f).coerceAtLeast(28.dp)
 
     Row(
         modifier = Modifier.fillMaxWidth(),

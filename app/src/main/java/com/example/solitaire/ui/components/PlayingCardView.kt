@@ -12,12 +12,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
@@ -51,16 +53,16 @@ import com.example.R
 import com.example.solitaire.model.Card
 import com.example.solitaire.model.Rank
 import com.example.solitaire.model.Suit
-import com.example.ui.theme.AmanoIvoryBottom
-import com.example.ui.theme.AmanoIvoryTop
 import com.example.ui.theme.AntiqueBrass
 import com.example.ui.theme.ChampagneGold
 import com.example.ui.theme.ChampagneGoldBright
-import com.example.ui.theme.CrimsonRuby
 import com.example.ui.theme.EmeraldDeep
 import com.example.ui.theme.EmeraldWinnable
-import com.example.ui.theme.OnyxInk
-import com.example.ui.theme.PlayfairDisplayFamily
+import com.example.ui.theme.HighContrastBlack
+import com.example.ui.theme.HighContrastIvoryBottom
+import com.example.ui.theme.HighContrastIvoryTop
+import com.example.ui.theme.HighContrastRed
+import com.example.ui.theme.PlusJakartaSansFamily
 
 @Composable
 fun PlayingCardView(
@@ -70,6 +72,7 @@ fun PlayingCardView(
     isElevated: Boolean = false,
     isHinted: Boolean = false,
     isCompactHeaderOnly: Boolean = false,
+    sideFanExposedFraction: Float? = null,
     overrideRotationY: Float? = null,
 ) {
     val density = LocalDensity.current.density
@@ -94,11 +97,11 @@ fun PlayingCardView(
             isHinted -> EmeraldWinnable
             isElevated -> ChampagneGoldBright
             showBack -> AntiqueBrass.copy(alpha = 0.85f)
-            else -> AntiqueBrass.copy(alpha = 0.65f)
+            else -> AntiqueBrass.copy(alpha = 0.88f)
         },
         label = "cardBorder",
     )
-    val borderWidth = if (isHinted || isElevated) 2.2.dp else 1.1.dp
+    val borderWidth = if (isHinted || isElevated) 2.4.dp else 1.35.dp
 
     Surface(
         modifier = modifier
@@ -131,6 +134,7 @@ fun PlayingCardView(
                 cardWidth = cardWidth,
                 cornerRadius = cornerRadius,
                 isCompactHeaderOnly = isCompactHeaderOnly,
+                sideFanExposedFraction = sideFanExposedFraction,
             )
         }
     }
@@ -173,15 +177,20 @@ private fun CardBackContent(cornerRadius: Dp) {
                     .aspectRatio(1f)
                     .clip(CircleShape)
                     .background(EmeraldDeep.copy(alpha = 0.72f))
-                    .border(0.7.dp, ChampagneGoldBright.copy(alpha = 0.55f), CircleShape)
-                    .padding(3.dp),
+                    .border(0.7.dp, ChampagneGoldBright.copy(alpha = 0.55f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.img_sa_signature_gold),
                     contentDescription = "SA signature",
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize(0.76f)
+                        .graphicsLayer {
+                            // Match FeltRunicEmblem's 18dp / 5dp offset on 204dp artwork so the S-A intersection sits at circle center
+                            translationX = size.width * (18f / 204f)
+                            translationY = size.height * (5f / 204f)
+                        },
                 )
             }
         }
@@ -194,15 +203,20 @@ private fun CardFaceContent(
     cardWidth: Dp,
     cornerRadius: Dp,
     isCompactHeaderOnly: Boolean,
+    sideFanExposedFraction: Float?,
 ) {
-    val inkColor = if (card.isRed) CrimsonRuby else OnyxInk
-    val backgroundBrush = Brush.verticalGradient(listOf(AmanoIvoryTop, AmanoIvoryBottom))
+    val inkColor = if (card.isRed) HighContrastRed else HighContrastBlack
+    val backgroundBrush = Brush.verticalGradient(listOf(HighContrastIvoryTop, HighContrastIvoryBottom))
 
-    val rankFontSize = (cardWidth.value * 0.30f).coerceIn(13f, 21f).sp
-    val cornerPipSize = (cardWidth * 0.14f).coerceIn(6.5.dp, 10.5.dp)
-    val horizontalPad = (cardWidth * 0.085f).coerceIn(3.5.dp, 6.dp)
-    val verticalPad = (cardWidth * 0.025f).coerceIn(1.5.dp, 3.dp)
-    val rankSpacing = if (card.rank == Rank.TEN) (-0.8).sp else 0.sp
+    val rankFontSize = if (card.rank == Rank.TEN) {
+        (cardWidth.value * 0.365f).coerceIn(17f, 24f).sp
+    } else {
+        (cardWidth.value * 0.415f).coerceIn(19f, 27f).sp
+    }
+    val cornerPipSize = (cardWidth * 0.28f).coerceIn(13.dp, 20.dp)
+    val horizontalPad = (cardWidth * 0.055f).coerceIn(2.5.dp, 5.dp)
+    val verticalPad = (cardWidth * 0.02f).coerceIn(1.dp, 2.5.dp)
+    val rankSpacing = if (card.rank == Rank.TEN) (-1.1).sp else 0.sp
 
     Box(
         modifier = Modifier
@@ -211,7 +225,7 @@ private fun CardFaceContent(
             .drawBehind {
                 val inset = size.width * 0.042f
                 drawRoundRect(
-                    color = AntiqueBrass.copy(alpha = 0.42f),
+                    color = AntiqueBrass.copy(alpha = 0.34f),
                     topLeft = Offset(inset, inset),
                     size = androidx.compose.ui.geometry.Size(
                         size.width - inset * 2f,
@@ -225,62 +239,43 @@ private fun CardFaceContent(
                 )
             }
     ) {
-        // Top corner index strip (visible on full cards and stacked tableau cards)
-        CardCornerIndexRow(
-            rankLabel = card.rank.shortLabel,
-            suit = card.suit,
-            inkColor = inkColor,
-            rankFontSize = rankFontSize,
-            rankSpacing = rankSpacing,
-            cornerPipSize = cornerPipSize,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .padding(horizontal = horizontalPad, vertical = verticalPad),
-        )
-
-        if (!isCompactHeaderOnly) {
-            val isCourtCard = card.rank == Rank.JACK || card.rank == Rank.QUEEN || card.rank == Rank.KING
-            // Classic framed center card field clearly separated from top & bottom indices
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(
-                        start = cardWidth * 0.095f,
-                        end = cardWidth * 0.095f,
-                        top = cardWidth * 0.34f,
-                        bottom = cardWidth * 0.34f,
-                    )
-                    .clip(RoundedCornerShape(4.dp))
-                    .border(
-                        width = if (isCourtCard) 0.9.dp else 0.75.dp,
-                        color = AntiqueBrass.copy(alpha = if (isCourtCard) 0.65f else 0.46f),
-                        shape = RoundedCornerShape(4.dp),
-                    )
-                    .padding(
-                        horizontal = if (isCourtCard) 0.dp else 2.dp,
-                        vertical = if (isCourtCard) 0.dp else 2.dp,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                when (card.rank) {
-                    Rank.JACK, Rank.QUEEN, Rank.KING -> CourtPortraitCenterpiece(
-                        drawableRes = courtDrawableRes(card.rank, card.suit),
-                    )
-                    Rank.ACE -> AceMedallionCenterpiece(
-                        suit = card.suit,
-                        inkColor = inkColor,
-                    )
-                    else -> NumberCardPipGrid(
-                        rank = card.rank,
-                        suit = card.suit,
-                        inkColor = inkColor,
-                        cardWidth = cardWidth,
-                    )
-                }
+        if (sideFanExposedFraction != null) {
+            val fanRankFontSize = if (card.rank == Rank.TEN) {
+                (cardWidth.value * 0.30f).coerceIn(13f, 21f).sp
+            } else {
+                (cardWidth.value * 0.36f).coerceIn(15f, 24f).sp
             }
+            val fanRankSpacing = if (card.rank == Rank.TEN) (-1.3).sp else 0.sp
+            val fanPipSize = (cardWidth * 0.25f).coerceIn(11.dp, 18.dp)
 
-            // Classic inverted bottom corner index strip (double-ended playing card symmetry)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .width(cardWidth * sideFanExposedFraction)
+                    .padding(top = verticalPad, start = 1.dp, end = 1.dp),
+            ) {
+                Text(
+                    text = card.rank.shortLabel,
+                    style = TextStyle(
+                        fontFamily = PlusJakartaSansFamily,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = fanRankFontSize,
+                        lineHeight = fanRankFontSize * 0.96f,
+                        color = inkColor,
+                        letterSpacing = fanRankSpacing,
+                    ),
+                    maxLines = 1,
+                    softWrap = false,
+                )
+                SuitPipCanvas(
+                    suit = card.suit,
+                    color = inkColor,
+                    modifier = Modifier.size(fanPipSize),
+                )
+            }
+        } else {
+            // Top corner index strip (visible on full cards and stacked tableau cards)
             CardCornerIndexRow(
                 rankLabel = card.rank.shortLabel,
                 suit = card.suit,
@@ -289,11 +284,50 @@ private fun CardFaceContent(
                 rankSpacing = rankSpacing,
                 cornerPipSize = cornerPipSize,
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
+                    .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .graphicsLayer { rotationZ = 180f }
                     .padding(horizontal = horizontalPad, vertical = verticalPad),
             )
+
+            if (!isCompactHeaderOnly) {
+                val isCourtCard = card.rank == Rank.JACK || card.rank == Rank.QUEEN || card.rank == Rank.KING
+                // Classic framed center card field clearly separated from top corner index
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(
+                            start = cardWidth * 0.085f,
+                            end = cardWidth * 0.085f,
+                            top = cardWidth * 0.44f,
+                            bottom = cardWidth * 0.085f,
+                        )
+                        .clip(RoundedCornerShape(4.dp))
+                        .border(
+                            width = if (isCourtCard) 0.9.dp else 0.75.dp,
+                            color = AntiqueBrass.copy(alpha = if (isCourtCard) 0.65f else 0.42f),
+                            shape = RoundedCornerShape(4.dp),
+                        )
+                        .padding(
+                            horizontal = if (isCourtCard) 0.dp else 2.dp,
+                            vertical = if (isCourtCard) 0.dp else 2.dp,
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    when (card.rank) {
+                        Rank.JACK, Rank.QUEEN, Rank.KING -> CourtPortraitCenterpiece(
+                            drawableRes = courtDrawableRes(card.rank, card.suit),
+                        )
+                        Rank.ACE -> AceMedallionCenterpiece(
+                            suit = card.suit,
+                            inkColor = inkColor,
+                        )
+                        else -> JumboSuitCenterpiece(
+                            suit = card.suit,
+                            inkColor = inkColor,
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -338,10 +372,10 @@ private fun CardCornerIndexRow(
         Text(
             text = rankLabel,
             style = TextStyle(
-                fontFamily = PlayfairDisplayFamily,
-                fontWeight = FontWeight.Bold,
+                fontFamily = PlusJakartaSansFamily,
+                fontWeight = FontWeight.ExtraBold,
                 fontSize = rankFontSize,
-                lineHeight = rankFontSize * 1.15f,
+                lineHeight = rankFontSize * 1.04f,
                 color = inkColor,
                 letterSpacing = rankSpacing,
             ),
@@ -368,6 +402,22 @@ private fun CourtPortraitCenterpiece(
         alignment = BiasAlignment(0f, -0.58f),
         modifier = Modifier.fillMaxSize(),
     )
+}
+
+@Composable
+private fun JumboSuitCenterpiece(
+    suit: Suit,
+    inkColor: Color,
+) {
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val r = minOf(size.width, size.height) * 0.36f
+        drawSuitSymbol(
+            suit = suit,
+            center = Offset(size.width / 2f, size.height / 2f),
+            radius = r,
+            color = inkColor,
+        )
+    }
 }
 
 @Composable
@@ -405,90 +455,11 @@ private fun AceMedallionCenterpiece(
             drawSuitSymbol(
                 suit = suit,
                 center = Offset(cx, cy),
-                radius = r * 0.66f,
+                radius = r * 0.78f,
                 color = inkColor,
             )
         }
     }
-}
-
-@Composable
-private fun NumberCardPipGrid(
-    rank: Rank,
-    suit: Suit,
-    inkColor: Color,
-    cardWidth: Dp,
-) {
-    val pipSize = if (rank.value >= 9) {
-        (cardWidth * 0.185f).coerceIn(8.5.dp, 13.5.dp)
-    } else {
-        (cardWidth * 0.22f).coerceIn(10.dp, 16.dp)
-    }
-    Canvas(modifier = Modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
-        val r = pipSize.toPx() * 0.48f
-
-        val positions = pipCoordinatesForRank(rank.value)
-        for ((nx, ny, inverted) in positions) {
-            val center = Offset(w * nx, h * ny)
-            if (inverted) {
-                drawSuitSymbolInverted(suit, center, r, inkColor)
-            } else {
-                drawSuitSymbol(suit, center, r, inkColor)
-            }
-        }
-    }
-}
-
-private data class PipPos(val x: Float, val y: Float, val inverted: Boolean = false)
-
-private fun pipCoordinatesForRank(rankValue: Int): List<PipPos> = when (rankValue) {
-    2 -> listOf(PipPos(0.5f, 0.2f), PipPos(0.5f, 0.8f, true))
-    3 -> listOf(PipPos(0.5f, 0.18f), PipPos(0.5f, 0.5f), PipPos(0.5f, 0.82f, true))
-    4 -> listOf(
-        PipPos(0.28f, 0.2f), PipPos(0.72f, 0.2f),
-        PipPos(0.28f, 0.8f, true), PipPos(0.72f, 0.8f, true),
-    )
-    5 -> listOf(
-        PipPos(0.28f, 0.2f), PipPos(0.72f, 0.2f),
-        PipPos(0.5f, 0.5f),
-        PipPos(0.28f, 0.8f, true), PipPos(0.72f, 0.8f, true),
-    )
-    6 -> listOf(
-        PipPos(0.28f, 0.18f), PipPos(0.72f, 0.18f),
-        PipPos(0.28f, 0.5f), PipPos(0.72f, 0.5f),
-        PipPos(0.28f, 0.82f, true), PipPos(0.72f, 0.82f, true),
-    )
-    7 -> listOf(
-        PipPos(0.28f, 0.18f), PipPos(0.72f, 0.18f),
-        PipPos(0.5f, 0.34f),
-        PipPos(0.28f, 0.5f), PipPos(0.72f, 0.5f),
-        PipPos(0.28f, 0.82f, true), PipPos(0.72f, 0.82f, true),
-    )
-    8 -> listOf(
-        PipPos(0.28f, 0.18f), PipPos(0.72f, 0.18f),
-        PipPos(0.5f, 0.34f),
-        PipPos(0.28f, 0.5f), PipPos(0.72f, 0.5f),
-        PipPos(0.5f, 0.66f, true),
-        PipPos(0.28f, 0.82f, true), PipPos(0.72f, 0.82f, true),
-    )
-    9 -> listOf(
-        PipPos(0.28f, 0.15f), PipPos(0.72f, 0.15f),
-        PipPos(0.28f, 0.38f), PipPos(0.72f, 0.38f),
-        PipPos(0.5f, 0.5f),
-        PipPos(0.28f, 0.62f, true), PipPos(0.72f, 0.62f, true),
-        PipPos(0.28f, 0.85f, true), PipPos(0.72f, 0.85f, true),
-    )
-    10 -> listOf(
-        PipPos(0.28f, 0.15f), PipPos(0.72f, 0.15f),
-        PipPos(0.5f, 0.27f),
-        PipPos(0.28f, 0.38f), PipPos(0.72f, 0.38f),
-        PipPos(0.28f, 0.62f, true), PipPos(0.72f, 0.62f, true),
-        PipPos(0.5f, 0.73f, true),
-        PipPos(0.28f, 0.85f, true), PipPos(0.72f, 0.85f, true),
-    )
-    else -> emptyList()
 }
 
 @Composable
@@ -506,19 +477,6 @@ fun SuitPipCanvas(
             color = color,
         )
     }
-}
-
-private fun DrawScope.drawSuitSymbolInverted(
-    suit: Suit,
-    center: Offset,
-    radius: Float,
-    color: Color,
-) {
-    drawContext.canvas.save()
-    drawContext.canvas.translate(center.x, center.y)
-    drawContext.canvas.scale(1f, -1f)
-    drawSuitSymbol(suit, Offset.Zero, radius, color)
-    drawContext.canvas.restore()
 }
 
 private fun DrawScope.drawSuitSymbol(
@@ -605,8 +563,8 @@ fun EmptySlotView(
             Color.Black.copy(alpha = 0.22f)
         },
         border = BorderStroke(
-            width = if (isHighlightedTarget) 1.8.dp else 1.1.dp,
-            color = if (isHighlightedTarget) ChampagneGoldBright else ChampagneGold.copy(alpha = 0.35f),
+            width = if (isHighlightedTarget) 1.8.dp else 1.2.dp,
+            color = if (isHighlightedTarget) ChampagneGoldBright else ChampagneGold.copy(alpha = 0.48f),
         ),
     ) {
         Box(
@@ -617,26 +575,26 @@ fun EmptySlotView(
                 isFoundationAceSlot -> {
                     Text(
                         text = "A",
-                        color = ChampagneGold.copy(alpha = 0.55f),
-                        fontFamily = PlayfairDisplayFamily,
-                        fontSize = (cardWidth.value * 0.40f).coerceIn(15f, 26f).sp,
+                        color = ChampagneGold.copy(alpha = 0.72f),
+                        fontFamily = PlusJakartaSansFamily,
+                        fontSize = (cardWidth.value * 0.46f).coerceIn(16f, 30f).sp,
                         fontWeight = FontWeight.Bold,
                     )
                 }
                 isStockEmpty -> {
                     Text(
                         text = "↻",
-                        color = ChampagneGold.copy(alpha = 0.85f),
-                        fontSize = (cardWidth.value * 0.42f).coerceIn(18f, 28f).sp,
+                        color = ChampagneGold.copy(alpha = 0.9f),
+                        fontSize = (cardWidth.value * 0.48f).coerceIn(20f, 32f).sp,
                         fontWeight = FontWeight.Bold,
                     )
                 }
                 label != null -> {
                     Text(
                         text = label,
-                        color = ChampagneGold.copy(alpha = 0.42f),
-                        fontFamily = PlayfairDisplayFamily,
-                        fontSize = (cardWidth.value * 0.36f).coerceIn(14f, 24f).sp,
+                        color = ChampagneGold.copy(alpha = 0.62f),
+                        fontFamily = PlusJakartaSansFamily,
+                        fontSize = (cardWidth.value * 0.42f).coerceIn(15f, 28f).sp,
                         fontWeight = FontWeight.Bold,
                     )
                 }

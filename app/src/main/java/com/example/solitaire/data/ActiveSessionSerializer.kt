@@ -64,11 +64,12 @@ object ActiveSessionSerializer {
             val dealSolvability = DealSolvability.valueOf(meta[1])
             val boardSolvability = BoardSolvability.valueOf(meta[2])
             val elapsedSeconds = meta[3].toInt()
+            if (elapsedSeconds < 0) return null
             val outcome = if (meta[4] == "NONE") null else GameOutcome.valueOf(meta[4])
 
             val board = parseBoard(lines[2]) ?: return null
             val undoCount = lines[3].toInt()
-            if (lines.size < 4 + undoCount) return null
+            if (undoCount !in 0..MAX_PERSISTED_UNDO || lines.size < 4 + undoCount) return null
             val undoStack = ArrayList<SolitaireBoard>(undoCount)
             for (i in 0 until undoCount) {
                 val undoBoard = parseBoard(lines[4 + i]) ?: return null
@@ -118,6 +119,7 @@ object ActiveSessionSerializer {
         val score = parts[1].toInt()
         val moves = parts[2].toInt()
         val recycles = parts[3].toInt()
+        if (score < 0 || moves < 0 || recycles < 0) return null
 
         val stock = parseCardList(parts[4]) ?: return null
         val waste = parseCardList(parts[5]) ?: return null
@@ -129,6 +131,24 @@ object ActiveSessionSerializer {
         val tabParts = parts[7].split(';')
         if (tabParts.size != 7) return null
         val tableau = tabParts.map { parseCardList(it) ?: return null }
+
+        // Ensure standard 52-card deck integrity with no duplicate cards
+        val seenIds = BooleanArray(52)
+        var totalCards = 0
+        val allLists = buildList {
+            add(stock)
+            add(waste)
+            addAll(foundations)
+            addAll(tableau)
+        }
+        for (pile in allLists) {
+            for (card in pile) {
+                if (seenIds[card.id]) return null
+                seenIds[card.id] = true
+                totalCards++
+            }
+        }
+        if (totalCards != 52) return null
 
         return SolitaireBoard(
             stock = stock,

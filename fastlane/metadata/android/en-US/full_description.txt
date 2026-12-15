@@ -1,0 +1,9 @@
+SA Solitaire is a clean, 100% ad-free, tracker-free Klondike Solitaire game built with Kotlin and Jetpack Compose.
+
+Features:
+- Real-time solvability checker: tells you whether the initial deal and your current board state still have a winning path.
+- Winnable Only mode: optionally guarantee every fresh deal has a verified winning solution.
+- Draw 1 & Draw 3 modes, unlimited undo, smart move hints, and automatic finish once all hidden cards are revealed.
+- Dead-end detection with instant Undo or Replay Same Deal options on winnable hands.
+- Zero ads, zero analytics, zero permissions, and completely offline-ready.
+- Optional "Buy Me a Beer (Venmo)" external browser link in the About dialog with zero in-app perks or locked features.

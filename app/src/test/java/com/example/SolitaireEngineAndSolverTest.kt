@@ -240,5 +240,20 @@ class SolitaireEngineAndSolverTest {
 
         assertNull(ActiveSessionSerializer.decode(""))
         assertNull(ActiveSessionSerializer.decode("corrupted_payload"))
+
+        // Reject negative elapsedSeconds, excessive undoCount, and malformed board payloads
+        val negativeTime = encoded.replace("|137|NONE", "|-5|NONE")
+        assertNull(ActiveSessionSerializer.decode(negativeTime))
+
+        val hugeUndo = encoded.replace("\n1\n", "\n999999\n")
+        assertNull(ActiveSessionSerializer.decode(hugeUndo))
+
+        val boardLine = encoded.lines()[2]
+        val parts = boardLine.split('|').toMutableList()
+        val stockCards = parts[4].split(',').toMutableList()
+        stockCards[0] = stockCards[1]
+        parts[4] = stockCards.joinToString(",")
+        val duplicateCardPayload = encoded.replace(boardLine, parts.joinToString("|"))
+        assertNull(ActiveSessionSerializer.decode(duplicateCardPayload))
     }
 }

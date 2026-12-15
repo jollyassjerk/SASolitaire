@@ -55,9 +55,8 @@ class MainActivity : ComponentActivity() {
                     onToggleDrawMode = viewModel::toggleDrawMode,
                     onOpenSolvabilityInfo = { viewModel.setSolvabilityDialogVisible(true) },
                     onCloseSolvabilityInfo = { viewModel.setSolvabilityDialogVisible(false) },
-                    onOpenUpdates = { viewModel.setUpdateDialogVisible(true) },
-                    onCloseUpdates = { viewModel.setUpdateDialogVisible(false) },
-                    onCheckUpdates = viewModel::checkForUpdates,
+                    onOpenAbout = { viewModel.setAboutDialogVisible(true) },
+                    onCloseAbout = { viewModel.setAboutDialogVisible(false) },
                 )
             }
         }

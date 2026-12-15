@@ -16,9 +16,13 @@ val AntiqueBrass = Color(0xFFB58E4B)
 
 val AmanoIvoryTop = Color(0xFFFCF8EE)
 val AmanoIvoryBottom = Color(0xFFF2E7D3)
+val HighContrastIvoryTop = Color(0xFFFFFFFF)
+val HighContrastIvoryBottom = Color(0xFFFAF5EA)
 
 val CrimsonRuby = Color(0xFFC9183E)
 val OnyxInk = Color(0xFF101915)
+val HighContrastRed = Color(0xFFD90429)
+val HighContrastBlack = Color(0xFF050807)
 
 val EmeraldWinnable = Color(0xFF4ADE80)
 val EmeraldWinnableBg = Color(0xFF0E3323)

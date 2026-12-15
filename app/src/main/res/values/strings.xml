@@ -15,11 +15,12 @@
     <string name="loss_body_unwinnable">Our solver verified this deal had no winning line from the start, so replay is disabled for this hand. Deal a fresh hand or enable Winnable Only.</string>
     <string name="win_title">Victory</string>
     <string name="win_subtitle">All four suits ascended in style.</string>
-    <string name="github_releases_repo" translatable="false"></string>
-    <string name="action_updates">Updates</string>
-    <string name="updates_dialog_title">App Updates</string>
-    <string name="updates_repo_label">GitHub Repository (owner/repo)</string>
-    <string name="updates_repo_hint">e.g. yourname/sa-solitaire</string>
-    <string name="action_check_updates">Check Releases</string>
-    <string name="action_open_release">Download from GitHub</string>
+    <string name="action_about">About</string>
+    <string name="about_dialog_title">About SA Solitaire</string>
+    <string name="about_manifesto_headline">Built as an Agent of Chaos</string>
+    <string name="about_manifesto_body">Most mobile Solitaire apps bury a 500-year-old card game under forced video ads, ad-tech trackers, and manipulative timers. SA Solitaire disrupts the Android solitaire market in the new AI world by keeping every hand 100% ad-free, tracker-free, offline-ready, and backed by a real-time solvability engine.</string>
+    <string name="about_pillars">Zero Ads · Zero Trackers · Verified Winnable Deals</string>
+    <string name="action_buy_beer">Buy Me a Beer</string>
+    <string name="about_tip_disclaimer" formatted="false">Note: The average beer is now $7 (pre-filled on Venmo). Optional creator tip via external browser — zero in-app perks, badges, or locked features.</string>
+    <string name="support_tip_url" translatable="false" formatted="false">https://venmo.com/u/jollyassjerk?txn=pay&amp;amount=7.00&amp;note=The+average+beer+is+now+%247</string>
 </resources>
