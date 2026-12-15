@@ -1,0 +1,5 @@
+SA Solitaire v1.0.4:
+- Permanent high-contrast Large Print card design with bold corners and large center suit symbols
+- Wider fanned Draw 3 waste pile with stacked corner rank and suit pips for easy reading
+- Fixed stuck drag gesture when pulling cards from the waste or foundation piles
+- Added The Unlicense and F-Droid distribution metadata
